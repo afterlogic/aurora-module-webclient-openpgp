@@ -16,17 +16,25 @@ const { getPrimaryCredentials } = sharedHelper('credentials')
 
 /**
  * Invoke an Aurora Web API method with the page's session, the way the desktop
- * client's Ajax does (same-origin `?/Api/`, session cookie, X-Client header).
+ * client's Ajax does (same-origin `?/Api/`, session cookie, X-Client and
+ * X-DeviceId headers). Without X-DeviceId a stand with TwoFactorAuth used
+ * devices answers UntrustedDevice (117). An API error is thrown: swallowing it
+ * made "no key left" checks pass although the call never ran.
  */
 async function callApi(page, moduleName, methodName, parameters = {}) {
-  return page.evaluate(
+  const response = await page.evaluate(
     async ({ moduleName, methodName, parameters }) => {
+      const deviceId = (document.cookie.match(/(?:^|;\s*)DeviceId=([^;]*)/) || [])[1]
+      const headers = {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Client': 'WebClient',
+      }
+      if (deviceId) {
+        headers['X-DeviceId'] = decodeURIComponent(deviceId)
+      }
       const res = await fetch(location.origin + location.pathname + '?/Api/', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'X-Client': 'WebClient',
-        },
+        headers,
         body: new URLSearchParams({
           Module: moduleName,
           Method: methodName,
@@ -43,6 +51,14 @@ async function callApi(page, moduleName, methodName, parameters = {}) {
     },
     { moduleName, methodName, parameters }
   )
+  if (response && response.ErrorCode) {
+    throw new Error(
+      `API ${moduleName}::${methodName} failed: ErrorCode=${response.ErrorCode} ${
+        response.ErrorMessage || ''
+      }`.trim()
+    )
+  }
+  return response
 }
 
 /** Public keys in contacts that belong to the user's own email. */
