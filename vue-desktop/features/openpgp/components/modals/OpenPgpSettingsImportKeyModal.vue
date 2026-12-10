@@ -7,6 +7,7 @@ import { t } from '@/commons/i18n/i18n'
 import { openPgpStorage } from '@/commons/utils/storages/storages'
 import type { MailMessageFull } from '@/features/mail/utils/mailMessageFull'
 
+import { useAddPublicKeysToContactsMutation } from '../../queries/addPublicKeysToContacts.mutation'
 import {
   parseSettingsImportKeyArmor,
   type SettingsImportKeyListItem,
@@ -24,6 +25,7 @@ const props = withDefaults(
 )
 
 const { resolve, reject, registerEnterHandler } = useModalInstance()
+const addPublicKeysToContacts = useAddPublicKeysToContactsMutation()
 
 const keyArmor = ref(props.armor)
 const keyArmorFocused = ref(true)
@@ -47,7 +49,13 @@ async function checkArmor(): Promise<void> {
     return
   }
 
-  const parsed = await parseSettingsImportKeyArmor(keyArmor.value)
+  let parsed
+  try {
+    parsed = await parseSettingsImportKeyArmor(keyArmor.value)
+  } catch {
+    showError(t('OPENPGPWEBCLIENT/ERROR_IMPORT_KEY'))
+    return
+  }
 
   keysOwn.value = parsed.keysOwn
   keysPublicExternal.value = parsed.keysPublicExternal
@@ -66,12 +74,10 @@ async function checkArmor(): Promise<void> {
   }
 }
 
-function getKeysDataForImport(): SettingsImportKeyListItem[] {
-  return [...keysOwn.value, ...keysPublicExternal.value].filter((entry) => entry.needToImport)
-}
-
 async function importKey(): Promise<void> {
-  const selectedKeys = getKeysDataForImport()
+  const ownKeys = keysOwn.value.filter((entry) => entry.needToImport)
+  const externalKeys = keysPublicExternal.value.filter((entry) => entry.needToImport)
+  const selectedKeys = [...ownKeys, ...externalKeys]
 
   if (selectedKeys.length === 0) {
     showError(t('OPENPGPWEBCLIENT/ERROR_IMPORT_NO_KEY_SELECTED'))
@@ -85,9 +91,14 @@ async function importKey(): Promise<void> {
   isImporting.value = true
 
   try {
-    const armors = selectedKeys.map((entry) => entry.armor).join('')
+    if (externalKeys.length > 0) {
+      await addPublicKeysToContacts.mutateAsync(externalKeys)
+    }
 
-    await openPgpStorage.importArmoredKeys(armors)
+    if (ownKeys.length > 0) {
+      await openPgpStorage.importArmoredKeys(ownKeys.map((entry) => entry.armor).join('\n'))
+    }
+
     showReport(
       t(
         'OPENPGPWEBCLIENT/REPORT_KEY_SUCCESSFULLY_IMPORTED_PLURAL',
@@ -137,9 +148,6 @@ onMounted(async () => {
 <template>
   <span class="popup_heading">{{ t('OPENPGPWEBCLIENT/HEADING_IMPORT_KEY') }}</span>
   <div class="fields">
-    <div v-show="!keysChecked" class="row hint">
-      <span class="value">{{ t('OPENPGPWEBCLIENT/INFO_IMPORT_KEY') }}</span>
-    </div>
     <div v-show="!keysChecked" class="row">
       <textarea
         v-model="keyArmor"
@@ -244,8 +252,7 @@ onMounted(async () => {
         :class="{ disabled: isImporting }"
         @click="importKey()"
       >
-        <span v-if="!isImporting">{{ t('OPENPGPWEBCLIENT/ACTION_IMPORT_KEYS') }}</span>
-        <span v-else>{{ t('OPENPGPWEBCLIENT/ACTION_IMPORT_KEY_IN_PROGRESS') }}</span>
+        {{ t('OPENPGPWEBCLIENT/ACTION_IMPORT_KEYS') }}
       </span>
       <span class="button secondary_button" @click="cancel">
         {{ t('COREWEBCLIENT/ACTION_CANCEL') }}

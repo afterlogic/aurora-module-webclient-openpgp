@@ -5,6 +5,7 @@ import { openPgpStorage } from '@/commons/utils/storages/storages'
 import { parseMailAccounts } from '@/features/mail/utils/parseMailAccounts'
 import type { OpenPgpKeyInfo } from '@/features/openpgp/types/openPgp'
 
+import { fetchPublicKeysFromContacts } from '../queries/getPublicKeysFromContacts.query'
 import { formatOpenPgpKeyAddInfo } from './formatOpenPgpKeyAddInfo'
 import { findOpenPgpKeysByEmails } from './findOpenPgpKeysByEmails'
 import { splitArmoredKeys } from './splitArmoredKeys'
@@ -65,10 +66,6 @@ export function isOpenPgpOwnEmail(email: string): boolean {
   })
 }
 
-function hasSameStoredKey(key: OpenPgpKeyInfo, localKeys: OpenPgpKeyInfo[]): boolean {
-  return findOpenPgpKeysByEmails(localKeys, [key.email], key.isPublic()).length > 0
-}
-
 export async function parseArmoredKeys(armorText: string): Promise<OpenPgpKeyInfo[]> {
   const splitKeys = splitArmoredKeys(armorText)
   const keys: OpenPgpKeyInfo[] = []
@@ -122,6 +119,7 @@ export async function parseSettingsImportKeyArmor(
 ): Promise<SettingsImportKeyArmorResult> {
   const keys = await parseArmoredKeys(armorText)
   const localKeys = await openPgpStorage.getLocalKeys()
+  let contactKeys: OpenPgpKeyInfo[] | undefined
 
   const keysOwn: SettingsImportKeyListItem[] = []
   const keysPublicExternal: SettingsImportKeyListItem[] = []
@@ -131,7 +129,6 @@ export async function parseSettingsImportKeyArmor(
 
   for (const key of keys) {
     const hasNoEmail = !isCorrectEmail(key.email)
-    const hasSameKey = hasSameStoredKey(key, localKeys)
     const isOwnKey = isOpenPgpOwnEmail(key.email)
 
     if (hasNoEmail) {
@@ -139,7 +136,14 @@ export async function parseSettingsImportKeyArmor(
       continue
     }
 
-    if (hasSameKey) {
+    const isExternalPublic = !isOwnKey && key.isPublic()
+    if (isExternalPublic && contactKeys === undefined) {
+      const entries = await fetchPublicKeysFromContacts()
+      contactKeys = await openPgpStorage.readArmoredKeysFromEntries(entries)
+    }
+
+    const storedKeys = isExternalPublic ? (contactKeys ?? []) : localKeys
+    if (findOpenPgpKeysByEmails(storedKeys, [key.email], key.isPublic()).length > 0) {
       keysAlreadyThere.push(createImportKeyListItem(key, !isOwnKey))
       continue
     }

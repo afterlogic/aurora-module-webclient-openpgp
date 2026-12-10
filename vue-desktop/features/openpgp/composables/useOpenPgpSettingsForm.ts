@@ -1,6 +1,5 @@
 import { computed, ref } from 'vue'
 
-import { queryClient } from '@/api-client'
 import { useModal } from '@/commons/composables/useModal'
 import { useReportPanel } from '@/commons/composables/useReportPanel'
 import { t } from '@/commons/i18n/i18n'
@@ -18,8 +17,8 @@ import OpenPgpKeyPasswordModal from '../components/OpenPgpKeyPasswordModal.vue'
 import OpenPgpSettingsGenerateKeyModal from '../components/modals/OpenPgpSettingsGenerateKeyModal.vue'
 import OpenPgpSettingsImportKeyModal from '../components/modals/OpenPgpSettingsImportKeyModal.vue'
 import ShowKeyArmorModal from '../components/modals/ShowKeyArmorModal.vue'
+import { invalidateOpenPgpContactQueries } from '../queries/addPublicKeysToContacts.mutation'
 import { fetchOwnContactPublicKey } from '../queries/getOwnContactPublicKey.query'
-import { GET_OWN_CONTACT_PUBLIC_KEY_QUERY_KEY } from '../queries/getOwnContactPublicKey.query'
 import { fetchPublicKeysFromContacts } from '../queries/getPublicKeysFromContacts.query'
 import { useRemovePublicKeyFromContactMutation } from '../queries/removePublicKeyFromContact.mutation'
 import { useUpdateOpenPgpSettingsMutation } from '../queries/updateOpenPgpSettings.mutation'
@@ -95,16 +94,6 @@ function getAccountEmails(): string[] {
   }
 
   return emails
-}
-
-async function invalidateOpenPgpContactQueries(): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: GET_OWN_CONTACT_PUBLIC_KEY_QUERY_KEY }),
-    queryClient.invalidateQueries({ queryKey: ['OpenPgpWebclient', 'GetPublicKeysFromContacts'] }),
-    queryClient.invalidateQueries({ queryKey: ['OpenPgpWebclient', 'GetPublicKeysByCountactUUIDs'] }),
-    queryClient.invalidateQueries({ queryKey: ['Contacts', 'GetContact'] }),
-    queryClient.invalidateQueries({ queryKey: ['Contacts', 'GetContacts'] }),
-  ])
 }
 
 export function useOpenPgpSettingsForm() {
