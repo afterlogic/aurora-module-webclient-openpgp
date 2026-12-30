@@ -1,14 +1,14 @@
 import { useModal } from '@/commons/composables/useModal'
 import { useSettingsStore } from '@/commons/store'
 import { openPgpStorage } from '@/commons/utils/storages/storages'
-import { parseMailAccounts } from '@/features/mail/utils/parseMailAccounts'
-import type { MailMessageFull } from '@/features/mail/utils/mailMessageFull'
+import { parseMailAccounts } from '@/commons/utils/parseMailAccounts'
+import type { MailReplySource } from '@/commons/types/fileViewItem'
 
 import SendKeyModal from '../components/modals/SendKeyModal.vue'
 import { findOpenPgpKeysByEmails } from '../utils/findOpenPgpKeysByEmails'
 
 export async function openSendKeyModalAfterImport(
-  replyToMessage: MailMessageFull,
+  replyToMessage: MailReplySource,
 ): Promise<void> {
   const settingsStore = useSettingsStore()
   const accounts = parseMailAccounts(settingsStore.get('Mail.Accounts'))

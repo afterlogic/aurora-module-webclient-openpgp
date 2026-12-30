@@ -11,7 +11,6 @@ import { getUserPublicId } from '@/commons/utils/user'
 import { openPgpStorage } from '@/commons/utils/storages/storages'
 import { patchAppDataSection } from '@/commons/utils/storages/storages'
 import { useSettingsTabLifecycle } from '@/features/settings/composables/useSettingsTabLifecycle'
-import { parseContactsSettingsFromBootstrap } from '@/features/contacts/utils/parseContactsSettings'
 
 import OpenPgpKeyPasswordModal from '../components/OpenPgpKeyPasswordModal.vue'
 import OpenPgpSettingsGenerateKeyModal from '../components/modals/OpenPgpSettingsGenerateKeyModal.vue'
@@ -44,7 +43,8 @@ function isTeamContactsFeatureAvailable(): boolean {
     return true
   }
 
-  return parseContactsSettingsFromBootstrap().storages.some((storage) => storage.Id === 'team')
+  const storages = getRawSetting('Contacts.Storages')
+  return Array.isArray(storages) && storages.some((storage) => storage?.Id === 'team')
 }
 
 function getDeviceKeyIdentity(key: OpenPgpKeyInfo): string {

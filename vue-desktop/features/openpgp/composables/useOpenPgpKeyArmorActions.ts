@@ -1,16 +1,11 @@
 import { computed, type Ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { useModal } from '@/commons/composables/useModal'
 import { showReport } from '@/commons/composables/useReportPanel'
 import { t } from '@/commons/i18n/i18n'
 import { isAppModuleConfigured } from '@/commons/utils/appModules'
-import {
-  composeMessageWithAttachments,
-  composeMessageWithData,
-} from '@/features/mail-compose/utils/composePublicApi'
-import type { ComposeRouteData } from '@/features/mail-compose/types/composeRouteData'
-import type { MailMessageFull } from '@/features/mail/utils/mailMessageFull'
+import type { ComposeRouteData } from '@/commons/types/composeRouteData'
+import type { MailReplySource } from '@/commons/types/fileViewItem'
 
 import { saveKeyAsTempFile } from '../queries/saveKeyAsTempFile.mutation'
 import {
@@ -28,10 +23,9 @@ interface UseOpenPgpKeyArmorActionsOptions {
 }
 
 export function useOpenPgpKeyArmorActions(options: UseOpenPgpKeyArmorActionsOptions) {
-  const router = useRouter()
   const modal = useModal()
 
-  const allowSendEmails = computed(() => isAppModuleConfigured('mail'))
+  const allowSendEmails = computed(() => isAppModuleConfigured('mail') && window.MailWebclientComposeApi !== undefined)
 
   const downloadFilename = computed(() => {
     if (options.isAllPublicKeys.value) {
@@ -89,7 +83,7 @@ export function useOpenPgpKeyArmorActions(options: UseOpenPgpKeyArmorActionsOpti
         FileName: downloadFilename.value,
       })
 
-      const opened = await composeMessageWithAttachments(router, [uploadedFile])
+      const opened = await window.MailWebclientComposeApi?.composeMessageWithAttachments([uploadedFile])
 
       if (opened) {
         options.onClose()
@@ -113,7 +107,7 @@ export function useOpenPgpKeyArmorActions(options: UseOpenPgpKeyArmorActionsOpti
   }
 
   async function sendArmorAsReply(
-    replyToMessage: MailMessageFull,
+    replyToMessage: MailReplySource,
     armor: string,
     user: string,
   ): Promise<void> {
@@ -131,7 +125,7 @@ export function useOpenPgpKeyArmorActions(options: UseOpenPgpKeyArmorActionsOpti
       replyToMessage,
     }
 
-    await composeMessageWithData(router, data)
+    await window.MailWebclientComposeApi?.composeMessageWithData(data)
   }
 
   return {

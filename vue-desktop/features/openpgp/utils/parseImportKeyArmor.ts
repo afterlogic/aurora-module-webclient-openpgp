@@ -2,7 +2,7 @@ import { getEmailParts, isCorrectEmail } from '@/commons/utils/addressUtils'
 import { useSettingsStore } from '@/commons/store'
 import { getUserPublicId } from '@/commons/utils/user'
 import { openPgpStorage } from '@/commons/utils/storages/storages'
-import { parseMailAccounts } from '@/features/mail/utils/parseMailAccounts'
+import { parseMailAccounts } from '@/commons/utils/parseMailAccounts'
 import type { OpenPgpKeyInfo } from '@/features/openpgp/types/openPgp'
 
 import { fetchPublicKeysFromContacts } from '../queries/getPublicKeysFromContacts.query'

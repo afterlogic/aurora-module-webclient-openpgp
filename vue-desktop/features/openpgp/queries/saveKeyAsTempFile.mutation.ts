@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/vue-query'
 
-import type { ComposeUploadedFile } from '@/features/mail-compose/types/uploadedFile'
+import type { ComposeUploadedFile } from '@/commons/types/uploadedFile'
 
 import { postOpenPgpMethod } from '../utils/openPgpApi'
 

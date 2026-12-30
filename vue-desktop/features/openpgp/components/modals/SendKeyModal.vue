@@ -1,22 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { useModalInstance } from '@/commons/composables/useModalInstance'
 import { t } from '@/commons/i18n/i18n'
-import { composeMessageWithData } from '@/features/mail-compose/utils/composePublicApi'
-import type { MailMessageFull } from '@/features/mail/utils/mailMessageFull'
+import type { MailReplySource } from '@/commons/types/fileViewItem'
 
 import { saveKeyAsTempFile } from '../../queries/saveKeyAsTempFile.mutation'
 import { getOpenPgpKeyDownloadFilename } from '../../utils/openPgpKeyFilename'
 
 const props = defineProps<{
-  replyToMessage: MailMessageFull
+  replyToMessage: MailReplySource
   publicKeyArmor: string
   publicKeyUser: string
 }>()
 
-const router = useRouter()
 const { resolve, reject } = useModalInstance()
 
 const senderEmail = computed(() => {
@@ -35,7 +32,7 @@ async function sendKey(): Promise<void> {
     FileName: getOpenPgpKeyDownloadFilename(props.publicKeyUser, false),
   })
 
-  await composeMessageWithData(router, {
+  await window.MailWebclientComposeApi?.composeMessageWithData({
     attachments: [uploadedFile],
     replyToMessage: props.replyToMessage,
   })

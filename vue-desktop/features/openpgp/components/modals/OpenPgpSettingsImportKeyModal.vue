@@ -5,7 +5,6 @@ import { useModalInstance } from '@/commons/composables/useModalInstance'
 import { showError, showReport } from '@/commons/composables/useReportPanel'
 import { t } from '@/commons/i18n/i18n'
 import { openPgpStorage } from '@/commons/utils/storages/storages'
-import type { MailMessageFull } from '@/features/mail/utils/mailMessageFull'
 
 import { useAddPublicKeysToContactsMutation } from '../../queries/addPublicKeysToContacts.mutation'
 import {
@@ -17,7 +16,6 @@ const props = withDefaults(
   defineProps<{
     armor?: string
     onImported?: (importedArmor: string) => void | Promise<void>
-    replyToMessage?: MailMessageFull
   }>(),
   {
     armor: '',

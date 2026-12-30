@@ -1,6 +1,6 @@
 import { useModal } from '@/commons/composables/useModal'
 import type { FileViewItem } from '@/commons/types/fileViewItem'
-import type { MailMessageFull } from '@/features/mail/utils/mailMessageFull'
+import type { MailReplySource } from '@/commons/types/fileViewItem'
 
 import OpenPgpSettingsImportKeyModal from '../components/modals/OpenPgpSettingsImportKeyModal.vue'
 import { openSendKeyModalAfterImport } from '../composables/useOpenPgpSendKeyAfterImport'
@@ -19,7 +19,7 @@ export function canImportOpenPgpAscFile(
 
 export async function openOpenPgpAscImportModal(options: {
   armor: string
-  replyToMessage?: MailMessageFull
+  replyToMessage?: MailReplySource
 }): Promise<void> {
   const modal = useModal()
 
@@ -33,7 +33,6 @@ export async function openOpenPgpAscImportModal(options: {
               await openSendKeyModalAfterImport(options.replyToMessage!)
             }
           : undefined,
-        replyToMessage: options.replyToMessage,
       },
       {
         rootClass: 'popup openpgp_popup import_key_popup',
